@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IPTV Stream</title>
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #0a0d14;
+    color: #e8eaf6;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: #111622;
+    border: 1px solid #1e2a42;
+    border-radius: 18px;
+    padding: 36px;
+    max-width: 500px;
+    width: 100%;
+    text-align: center;
+  }
+  .logo { font-size: 48px; margin-bottom: 12px; }
+  h1 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  h1 span { color: #00d4ff; }
+  .sub-text { color: #6b7a99; font-size: 14px; margin-bottom: 28px; }
+  .info-box {
+    background: #161d2e;
+    border: 1px solid #1e2a42;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 16px;
+    text-align: right;
+  }
+  .info-label { font-size: 11px; color: #6b7a99; font-weight: 700; margin-bottom: 6px; letter-spacing: 1px; }
+  .info-value {
+    font-size: 13px;
+    color: #00d4ff;
+    word-break: break-all;
+    font-family: monospace;
+    background: #0a0d14;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #1e2a42;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .info-value span { flex: 1; }
+  .copy-btn {
+    background: #00d4ff;
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: .2s;
+    flex-shrink: 0;
+  }
+  .copy-btn:hover { background: #00b8d9; }
+  .badge-active {
+    display: inline-block;
+    background: rgba(0,230,118,0.15);
+    color: #00e676;
+    border: 1px solid rgba(0,230,118,0.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+  .badge-expired {
+    display: inline-block;
+    background: rgba(255,61,113,0.15);
+    color: #ff3d71;
+    border: 1px solid rgba(255,61,113,0.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+  .expiry { font-size: 13px; color: #6b7a99; margin-top: 18px; }
+  .expiry b { color: #ffd700; }
+  .apps { margin-top: 24px; }
+  .apps-title { font-size: 12px; color: #6b7a99; margin-bottom: 12px; }
+  .app-list { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .app-tag {
+    background: #161d2e;
+    border: 1px solid #1e2a42;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: #6b7a99;
+  }
+  .error-box {
+    background: rgba(255,61,113,0.1);
+    border: 1px solid rgba(255,61,113,0.3);
+    border-radius: 12px;
+    padding: 20px;
+    color: #ff3d71;
+    font-size: 14px;
+  }
+  .loader { color: #6b7a99; font-size: 14px; padding: 20px; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(60px);
+    background: #111622; border: 1px solid #00e676;
+    border-radius: 10px; padding: 12px 20px;
+    color: #00e676; font-size: 13px; font-weight: 700;
+    transition: .3s; opacity: 0; z-index: 999;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="loader">⏳ جاري التحقق من الاشتراك...</div>
+</div>
+<div class="toast" id="toast">✅ تم النسخ!</div>
+
+<script>
+// ══════════════════════════════════════
+//  ضع هنا بيانات Supabase الخاصة بك
+// ══════════════════════════════════════
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON = 'YOUR_SUPABASE_ANON_KEY';
+// ══════════════════════════════════════
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// قراءة username من URL: /stream.html?u=username
+const params   = new URLSearchParams(location.search);
+const username = params.get('u') || params.get('username') || '';
+
+async function load() {
+  const card = document.getElementById('card');
+  if (!username) {
+    card.innerHTML = `<div class="logo">📡</div><div class="error-box">⚠️ لم يتم تحديد المستخدم.<br>تأكد من صحة الرابط.</div>`;
+    return;
+  }
+
+  const { data: sub, error } = await db
+    .from('subscribers')
+    .select('*, distributors(name)')
+    .eq('username', username)
+    .single();
+
+  if (error || !sub) {
+    card.innerHTML = `<div class="logo">❌</div><h1>غير <span>موجود</span></h1>
+      <div class="sub-text">لم يتم العثور على هذا الاشتراك</div>
+      <div class="error-box">اسم المستخدم غير صحيح أو تم حذف الاشتراك.</div>`;
+    return;
+  }
+
+  const today    = new Date();
+  const expiry   = new Date(sub.expiry_date);
+  const isActive = sub.status === 'active' && expiry >= today;
+  const daysLeft = Math.ceil((expiry - today) / 86400000);
+
+  // ─── بناء الروابط الحقيقية ───
+  // رابط M3U يشير لصفحة get.html في نفس السيرفر
+  const baseUrl   = location.origin;
+  const m3uUrl    = `${baseUrl}/get.html?u=${sub.username}&p=${sub.password}&type=m3u_plus`;
+  const xcUrl     = `${SUPABASE_URL}/rest/v1/rpc/get_playlist?u=${sub.username}&p=${sub.password}`;
+  const playerUrl = `${baseUrl}/get.html?u=${sub.username}&p=${sub.password}&type=m3u`;
+
+  card.innerHTML = `
+    <div class="logo">📺</div>
+    <h1>IPTV <span>Pro</span></h1>
+    <div class="sub-text">بيانات اشتراكك الشخصية</div>
+    <div class="${isActive ? 'badge-active' : 'badge-expired'}">
+      ${isActive ? '✅ اشتراك نشط' : '❌ اشتراك منتهي'}
+    </div>
+
+    <div class="info-box">
+      <div class="info-label">👤 اسم المشترك</div>
+      <div class="info-value"><span>${sub.name}</span></div>
+    </div>
+
+    ${isActive ? `
+    <div class="info-box">
+      <div class="info-label">🔗 رابط M3U (للتطبيقات)</div>
+      <div class="info-value">
+        <span>${m3uUrl}</span>
+        <button class="copy-btn" onclick="copy('${m3uUrl}')">نسخ</button>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-label">📡 بيانات Xtream Codes</div>
+      <div style="background:#0a0d14;border:1px solid #1e2a42;border-radius:8px;padding:12px;text-align:right">
+        <div style="font-size:12px;margin-bottom:6px">
+          <span style="color:#6b7a99">URL: </span>
+          <span style="color:#00d4ff;font-family:monospace">${baseUrl}</span>
+        </div>
+        <div style="font-size:12px;margin-bottom:6px">
+          <span style="color:#6b7a99">Username: </span>
+          <span style="color:#e8eaf6;font-family:monospace">${sub.username}</span>
+        </div>
+        <div style="font-size:12px">
+          <span style="color:#6b7a99">Password: </span>
+          <span style="color:#e8eaf6;font-family:monospace">${sub.password}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-label">📥 رابط تحميل القائمة مباشرة</div>
+      <div class="info-value">
+        <span>${playerUrl}</span>
+        <button class="copy-btn" onclick="copy('${playerUrl}')">نسخ</button>
+      </div>
+    </div>
+    ` : `<div class="error-box" style="margin-bottom:20px">انتهى اشتراكك. تواصل مع موزعك لتجديده.</div>`}
+
+    <div class="expiry">
+      ${isActive
+        ? `ينتهي الاشتراك في <b>${sub.expiry_date}</b> — باقي <b style="color:#00d4ff">${daysLeft} يوم</b>`
+        : `انتهى في <b>${sub.expiry_date}</b>`}
+    </div>
+
+    <div class="info-box" style="margin-top:16px">
+      <div class="info-label">📦 الباقة</div>
+      <div class="info-value"><span>${sub.package}</span></div>
+    </div>
+
+    <div class="apps">
+      <div class="apps-title">متوافق مع</div>
+      <div class="app-list">
+        <span class="app-tag">TiviMate</span>
+        <span class="app-tag">IPTV Smarters</span>
+        <span class="app-tag">GSE IPTV</span>
+        <span class="app-tag">OTT Navigator</span>
+        <span class="app-tag">VLC</span>
+      </div>
+    </div>
+  `;
+}
+
+function copy(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  });
+}
+
+load();
+</script>
+</body>
+</html>

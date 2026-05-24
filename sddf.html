@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPTV Pro — لوحة التحكم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#0a0d14; --surface:#111622; --surface2:#161d2e;
+  --border:#1e2a42; --accent:#00d4ff; --accent2:#ff6b35;
+  --green:#00e676; --red:#ff3d71; --gold:#ffd700;
+  --text:#e8eaf6; --muted:#6b7a99;
+  --glow:0 0 20px rgba(0,212,255,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;animation:gridMove 20s linear infinite}
+@keyframes gridMove{to{background-position:0 40px,40px 0}}
+
+/* ── SETUP SCREEN ── */
+#setup-screen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.setup-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px;max-width:480px;width:100%;text-align:center}
+.setup-logo{font-size:52px;margin-bottom:16px}
+.setup-title{font-size:24px;font-weight:900;margin-bottom:8px}
+.setup-title span{color:var(--accent)}
+.setup-sub{font-size:13px;color:var(--muted);margin-bottom:28px;line-height:1.7}
+.step-badge{background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);border-radius:8px;padding:6px 14px;font-size:12px;color:var(--accent);font-weight:700;display:inline-block;margin-bottom:24px}
+.setup-steps{text-align:right;margin-bottom:28px}
+.setup-step{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;font-size:13px;line-height:1.6}
+.step-num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#000;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.form-group{margin-bottom:16px;text-align:right}
+.form-label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:7px;letter-spacing:.5px}
+.form-input,.form-select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:11px 14px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;transition:.2s}
+.form-input:focus,.form-select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.1)}
+.form-input::placeholder{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border-radius:9px;border:none;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:#00b8d9;box-shadow:var(--glow)}
+.btn-orange{background:var(--accent2);color:#fff}
+.btn-orange:hover{background:#e5602e}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:rgba(255,61,113,.15);color:var(--red);border:1px solid rgba(255,61,113,.3)}
+.btn-danger:hover{background:rgba(255,61,113,.25)}
+.btn-green{background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.3)}
+.btn-green:hover{background:rgba(0,230,118,.25)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-full{width:100%;justify-content:center}
+
+/* ── SIDEBAR ── */
+.sidebar{position:fixed;right:0;top:0;bottom:0;width:240px;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;z-index:100;box-shadow:-4px 0 30px rgba(0,0,0,.5)}
+.logo{padding:22px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),#0066ff);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:14px;color:#fff;box-shadow:var(--glow);flex-shrink:0}
+.logo-text{font-size:18px;font-weight:900}
+.logo-text span{color:var(--accent)}
+nav{flex:1;padding:16px 0;overflow-y:auto}
+.nav-section{padding:8px 16px 4px;font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;cursor:pointer;transition:all .2s;border-right:3px solid transparent;font-size:14px;font-weight:600;color:var(--muted)}
+.nav-item:hover{background:rgba(0,212,255,.05);color:var(--text)}
+.nav-item.active{background:rgba(0,212,255,.08);color:var(--accent);border-right-color:var(--accent)}
+.nav-item .icon{font-size:18px;width:22px;text-align:center}
+.nav-badge{margin-right:auto;background:var(--accent2);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;margin-left:auto}
+.sidebar-footer{padding:16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#0066ff);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+.user-info .name{font-size:13px;font-weight:700}
+.user-info .role{font-size:11px;color:var(--muted)}
+
+/* ── MAIN ── */
+.main{margin-right:240px;min-height:100vh;position:relative;z-index:1}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(10,13,20,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between}
+.page-title{font-size:20px;font-weight:900}
+.page-title span{color:var(--accent)}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+.btn-notif{width:36px;height:36px;border-radius:8px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;position:relative;transition:.2s}
+.btn-notif:hover{border-color:var(--accent)}
+.notif-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+
+/* ── PAGES ── */
+.page{display:none;padding:28px;animation:fadeIn .3s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.stat-card:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.stat-card::before{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:0 14px 0 60px;opacity:.15}
+.stat-card.blue::before{background:var(--accent)}
+.stat-card.orange::before{background:var(--accent2)}
+.stat-card.green::before{background:var(--green)}
+.stat-card.gold::before{background:var(--gold)}
+.stat-icon{font-size:26px;margin-bottom:10px}
+.stat-value{font-size:32px;font-weight:900;line-height:1;margin-bottom:4px}
+.stat-card.blue .stat-value{color:var(--accent)}
+.stat-card.orange .stat-value{color:var(--accent2)}
+.stat-card.green .stat-value{color:var(--green)}
+.stat-card.gold .stat-value{color:var(--gold)}
+.stat-label{font-size:13px;color:var(--muted);font-weight:600}
+
+/* ── TABLE ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.section-title{font-size:17px;font-weight:800}
+.section-title span{color:var(--accent);margin-right:6px;font-size:13px}
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:24px}
+.table-toolbar{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center}
+.search-box{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;transition:.2s}
+.search-box:focus{border-color:var(--accent)}
+.search-box::placeholder{color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--surface2)}
+th{padding:12px 16px;text-align:right;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+td{padding:12px 16px;font-size:13px;border-bottom:1px solid rgba(30,42,66,.5);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(0,212,255,.03)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-active{background:rgba(0,230,118,.15);color:var(--green)}
+.badge-expired{background:rgba(255,61,113,.15);color:var(--red)}
+.badge-dist{background:rgba(0,212,255,.15);color:var(--accent)}
+
+/* link pill */
+.link-pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--muted);cursor:pointer;transition:.2s;max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.link-pill:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:500;display:none;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;width:100%;max-width:520px;padding:28px;position:relative;animation:modalIn .3s cubic-bezier(.34,1.56,.64,1);max-height:90vh;overflow-y:auto}
+@keyframes modalIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.modal-title .icon{color:var(--accent)}
+.modal-close{position:absolute;top:20px;left:20px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--muted);transition:.2s}
+.modal-close:hover{border-color:var(--red);color:var(--red)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* link result */
+.link-result{background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:14px;display:flex;align-items:center;gap:10px;margin-top:8px;margin-bottom:14px}
+.link-url{flex:1;font-size:11px;color:var(--accent);word-break:break-all;font-family:monospace}
+
+/* ── CHANNELS ── */
+.channels-upload{background:var(--surface);border:2px dashed var(--border);border-radius:16px;padding:40px;text-align:center;margin-bottom:24px;transition:.3s;cursor:default}
+.channels-upload.drag{border-color:var(--accent);background:rgba(0,212,255,.03)}
+.upload-icon{font-size:48px;margin-bottom:12px}
+.upload-title{font-size:18px;font-weight:800;margin-bottom:6px}
+.upload-sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+.upload-orline{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:12px}
+.upload-orline::before,.upload-orline::after{content:'';flex:1;height:1px;background:var(--border)}
+.link-input-group{display:flex;gap:10px;align-items:center}
+.link-input-group .form-input{flex:1}
+.channel-list{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.channel-item{display:flex;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid rgba(30,42,66,.5);transition:.2s}
+.channel-item:last-child{border-bottom:none}
+.channel-item:hover{background:rgba(0,212,255,.03)}
+.channel-num{width:30px;height:30px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--muted);flex-shrink:0}
+.channel-name{flex:1;font-size:14px;font-weight:700}
+.channel-cat{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── LOADING SPINNER ── */
+.spinner{width:18px;height:18px;border:2px solid rgba(0,212,255,.3);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;margin-left:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:28px;left:28px;background:var(--surface);border:1px solid var(--green);border-radius:12px;padding:14px 20px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--green);z-index:1000;transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.toast.show{transform:none;opacity:1}
+.empty-row td{text-align:center;color:var(--muted);padding:30px!important}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SETUP SCREEN ══════════════ -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <div class="setup-logo">📡</div>
+    <div class="setup-title">IPTV <span>Pro</span></div>
+    <div class="setup-sub">أدخل بيانات Supabase لربط قاعدة البيانات وتفعيل الروابط الحقيقية</div>
+    <div class="step-badge">⚡ الإعداد الأول — مرة واحدة فقط</div>
+    <div class="setup-steps">
+      <div class="setup-step"><div class="step-num">1</div><div>اذهب إلى <b style="color:var(--accent)">supabase.com</b> وأنشئ حساب مجاني</div></div>
+      <div class="setup-step"><div class="step-num">2</div><div>أنشئ مشروع جديد واختر اسماً وكلمة مرور</div></div>
+      <div class="setup-step"><div class="step-num">3</div><div>افتح <b>SQL Editor</b> وانسخ محتوى ملف <b style="color:var(--gold)">setup.sql</b> ونفّذه</div></div>
+      <div class="setup-step"><div class="step-num">4</div><div>اذهب إلى <b>Settings → API</b> وانسخ الـ URL والـ anon key أدناه</div></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">SUPABASE URL</label>
+      <input class="form-input" id="cfg-url" placeholder="https://xxxxxxxxxxxx.supabase.co">
+    </div>
+    <div class="form-group">
+      <label class="form-label">SUPABASE ANON KEY</label>
+      <input class="form-input" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">رابط موقعك (لبناء روابط المشتركين)</label>
+      <input class="form-input" id="cfg-site" placeholder="https://myiptv.netlify.app">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="connectSupabase()">🚀 اتصل بقاعدة البيانات</button>
+    <div style="margin-top:14px;font-size:11px;color:var(--muted)">يمكنك تغيير هذه البيانات لاحقاً من الإعدادات</div>
+  </div>
+</div>
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">TV</div>
+    <div class="logo-text">IPTV<span>Pro</span></div>
+  </div>
+  <nav>
+    <div class="nav-section">القائمة</div>
+    <div class="nav-item active" onclick="navigate('dashboard',this)"><span class="icon">📊</span> لوحة التحكم</div>
+    <div class="nav-section">الإدارة</div>
+    <div class="nav-item" onclick="navigate('subscribers',this)"><span class="icon">👤</span> المشتركين <span class="nav-badge" id="sub-badge">0</span></div>
+    <div class="nav-item" onclick="navigate('distributors',this)"><span class="icon">🏪</span> الموزعين <span class="nav-badge" id="dist-badge">0</span></div>
+    <div class="nav-section">المحتوى</div>
+    <div class="nav-item" onclick="navigate('channels',this)"><span class="icon">📺</span> القنوات</div>
+    <div class="nav-section">النظام</div>
+    <div class="nav-item" onclick="navigate('settings',this)"><span class="icon">⚙️</span> الإعدادات</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="avatar">A</div>
+    <div class="user-info"><div class="name">المدير</div><div class="role">Super Admin</div></div>
+  </div>
+</aside>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title">لوحة <span>التحكم</span></div>
+    <div class="topbar-actions">
+      <div class="btn-notif">🔔<div class="notif-dot"></div></div>
+      <button class="btn btn-primary" onclick="openModal('add-subscriber')">➕ مشترك جديد</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="stat-icon">👤</div><div class="stat-value" id="stat-subs">—</div><div class="stat-label">إجمالي المشتركين</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value" id="stat-active">—</div><div class="stat-label">اشتراكات نشطة</div></div>
+      <div class="stat-card orange"><div class="stat-icon">🏪</div><div class="stat-value" id="stat-dists">—</div><div class="stat-label">الموزعين</div></div>
+      <div class="stat-card gold"><div class="stat-icon">📺</div><div class="stat-value" id="stat-channels">—</div><div class="stat-label">القنوات</div></div>
+    </div>
+    <div class="section-header">
+      <div class="section-title">آخر المشتركين</div>
+      <button class="btn btn-ghost btn-sm" onclick="navigate('subscribers',null)">عرض الكل</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>الاسم</th><th>رابط المشترك</th><th>الباقة</th><th>الحالة</th><th>الانتهاء</th></tr></thead>
+        <tbody id="recent-table"><tr class="empty-row"><td colspan="6">جاري التحميل...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SUBSCRIBERS -->
+  <div class="page" id="page-subscribers">
+    <div class="section-header">
+      <div class="section-title">إدارة المشتركين</div>
+      <button class="btn btn-primary" onclick="openModal('add-subscriber')">➕ إضافة مشترك</button>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <input class="search-box" placeholder="🔍  ابحث عن مشترك..." oninput="filterTable('subs-table',this.value)">
+        <button class="btn btn-ghost btn-sm" onclick="loadSubscribers()">🔄 تحديث</button>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>الاسم</th><th>اسم المستخدم</th><th>رابط M3U الشخصي</th><th>الباقة</th><th>الموزع</th><th>الحالة</th><th>الانتهاء</th><th>إجراءات</th></tr></thead>
+        <tbody id="subs-table"><tr class="empty-row"><td colspan="9">جاري التحميل...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DISTRIBUTORS -->
+  <div class="page" id="page-distributors">
+    <div class="section-header">
+      <div class="section-title">إدارة الموزعين</div>
+      <button class="btn btn-orange" onclick="openModal('add-distributor')">➕ إضافة موزع</button>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <input class="search-box" placeholder="🔍  ابحث عن موزع..." oninput="filterTable('dists-table',this.value)">
+        <button class="btn btn-ghost btn-sm" onclick="loadDistributors()">🔄 تحديث</button>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>اسم الموزع</th><th>كود المرجع</th><th>المشتركين</th><th>الرصيد</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+        <tbody id="dists-table"><tr class="empty-row"><td colspan="7">جاري التحميل...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CHANNELS -->
+  <div class="page" id="page-channels">
+    <div class="channels-upload" id="drop-zone"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)">
+      <div class="upload-icon">📡</div>
+      <div class="upload-title">تحميل ملف القنوات</div>
+      <div class="upload-sub">اسحب وأفلت ملف M3U/M3U8 هنا أو اختره</div>
+      <input type="file" id="m3u-file" accept=".m3u,.m3u8,.txt" style="display:none" onchange="loadM3UFile(this)">
+      <button class="btn btn-primary" onclick="document.getElementById('m3u-file').click()">📂 اختر ملف</button>
+      <div class="upload-orline">أو أدخل رابط الملف</div>
+      <div class="link-input-group">
+        <input class="form-input" id="m3u-url" placeholder="https://example.com/playlist.m3u8" style="max-width:380px">
+        <button class="btn btn-orange" onclick="loadM3UUrl()">⬇️ تحميل</button>
+      </div>
+    </div>
+    <div class="section-header">
+      <div class="section-title">القنوات <span id="ch-count"></span></div>
+      <button class="btn btn-danger btn-sm" onclick="clearChannels()">🗑️ مسح الكل من DB</button>
+    </div>
+    <div class="channel-list" id="channel-list">
+      <div style="text-align:center;color:var(--muted);padding:30px;font-size:13px">لم يتم تحميل قنوات بعد</div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="section-header"><div class="section-title">إعدادات النظام</div></div>
+    <div class="table-wrap" style="padding:24px;max-width:540px">
+      <div class="form-group"><label class="form-label">Supabase URL</label><input class="form-input" id="s-url" readonly></div>
+      <div class="form-group"><label class="form-label">رابط موقعك (Base URL للروابط)</label><input class="form-input" id="s-site"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="saveSettingsToDB()">💾 حفظ</button>
+        <button class="btn btn-danger" onclick="resetSetup()">🔄 إعادة ضبط الاتصال</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ══════════════ MODALS ══════════════ -->
+
+<!-- Add Subscriber -->
+<div class="overlay" id="modal-add-subscriber">
+  <div class="modal">
+    <div class="modal-title"><span class="icon">👤</span> إضافة مشترك جديد</div>
+    <button class="modal-close" onclick="closeModal('add-subscriber')">✕</button>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">الاسم الكامل *</label><input class="form-input" id="sub-name" placeholder="محمد علي"></div>
+      <div class="form-group"><label class="form-label">اسم المستخدم *</label><input class="form-input" id="sub-user" placeholder="user123"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">كلمة المرور</label><input class="form-input" id="sub-pass" placeholder="تلقائي إن تُرك فارغاً"></div>
+      <div class="form-group"><label class="form-label">رقم الهاتف</label><input class="form-input" id="sub-phone" placeholder="+966xxxxxxxx"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">الباقة</label>
+        <select class="form-select" id="sub-package">
+          <option>أساسي - 1 شاشة</option><option>قياسي - 2 شاشة</option>
+          <option>مميز - 4 شاشات</option><option>VIP - 6 شاشات</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">المدة</label>
+        <select class="form-select" id="sub-duration">
+          <option value="7">7 أيام</option><option value="30">شهر</option>
+          <option value="90">3 أشهر</option><option value="180">6 أشهر</option>
+          <option value="365">سنة</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">الموزع (اختياري)</label>
+      <select class="form-select" id="sub-dist"><option value="">— بدون موزع —</option></select>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal('add-subscriber')">إلغاء</button>
+      <button class="btn btn-primary" id="btn-add-sub" onclick="addSubscriber()">✅ إضافة وإنشاء رابط</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Distributor -->
+<div class="overlay" id="modal-add-distributor">
+  <div class="modal">
+    <div class="modal-title"><span class="icon">🏪</span> إضافة موزع جديد</div>
+    <button class="modal-close" onclick="closeModal('add-distributor')">✕</button>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">اسم الموزع *</label><input class="form-input" id="dist-name" placeholder="شركة الاتصالات"></div>
+      <div class="form-group"><label class="form-label">رقم الهاتف</label><input class="form-input" id="dist-phone" placeholder="+966xxxxxxxx"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">البريد الإلكتروني</label><input class="form-input" id="dist-email" placeholder="dist@example.com"></div>
+      <div class="form-group"><label class="form-label">العمولة %</label><input class="form-input" id="dist-commission" type="number" placeholder="20"></div>
+    </div>
+    <div class="form-group"><label class="form-label">رصيد ابتدائي (اشتراكات)</label><input class="form-input" id="dist-credits" type="number" placeholder="50"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal('add-distributor')">إلغاء</button>
+      <button class="btn btn-orange" id="btn-add-dist" onclick="addDistributor()">✅ إضافة موزع</button>
+    </div>
+  </div>
+</div>
+
+<!-- Link Modal -->
+<div class="overlay" id="modal-link">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-title" style="justify-content:center"><span class="icon">🔗</span> روابط الاشتراك</div>
+    <button class="modal-close" onclick="closeModal('link')">✕</button>
+    <div style="font-size:14px;color:var(--muted);text-align:center;margin-bottom:18px" id="link-sub-info">—</div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">🌐 رابط صفحة المشترك الشخصية</div>
+    <div class="link-result">
+      <span class="link-url" id="link-page">—</span>
+      <button class="btn btn-primary btn-sm" onclick="copyEl('link-page')">نسخ</button>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">📋 رابط M3U مباشر</div>
+    <div class="link-result">
+      <span class="link-url" id="link-m3u">—</span>
+      <button class="btn btn-primary btn-sm" onclick="copyEl('link-m3u')">نسخ</button>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">📡 بيانات Xtream Codes</div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:13px;line-height:2">
+      <div><span style="color:var(--muted)">URL: </span><b id="xc-host" style="color:var(--accent)"></b></div>
+      <div><span style="color:var(--muted)">Username: </span><b id="xc-user"></b></div>
+      <div><span style="color:var(--muted)">Password: </span><b id="xc-pass"></b></div>
+    </div>
+    <button class="btn btn-primary btn-full" style="margin-top:18px" onclick="closeModal('link')">✔ تم</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">✅ <span id="toast-msg">تم!</span></div>
+
+<!-- ══════════════ SCRIPT ══════════════ -->
+<script>
+const { createClient } = supabase;
+let db = null;
+let SITE_URL = '';
+let subscribers = [], distributors = [], channels_cache = [];
+
+// ─── SETUP ────────────────────────────────────────────────
+async function connectSupabase() {
+  const url  = document.getElementById('cfg-url').value.trim();
+  const key  = document.getElementById('cfg-key').value.trim();
+  const site = document.getElementById('cfg-site').value.trim().replace(/\/$/, '');
+  if (!url || !key) { alert('يرجى إدخال URL و ANON KEY'); return; }
+
+  try {
+    db = createClient(url, key);
+    // Test connection
+    const { error } = await db.from('settings').select('key').limit(1);
+    if (error) throw error;
+
+    localStorage.setItem('sb_url', url);
+    localStorage.setItem('sb_key', key);
+    localStorage.setItem('site_url', site || location.origin);
+    SITE_URL = site || location.origin;
+
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('s-url').value  = url;
+    document.getElementById('s-site').value = SITE_URL;
+    loadAll();
+    showToast('✅ تم الاتصال بقاعدة البيانات!');
+  } catch(e) {
+    alert('❌ فشل الاتصال: ' + (e.message || 'تحقق من البيانات'));
+  }
+}
+
+function resetSetup() {
+  if (!confirm('هل تريد إعادة ضبط الاتصال؟')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+// Auto-connect on load
+window.addEventListener('load', () => {
+  const url  = localStorage.getItem('sb_url');
+  const key  = localStorage.getItem('sb_key');
+  const site = localStorage.getItem('site_url');
+  if (url && key) {
+    document.getElementById('cfg-url').value  = url;
+    document.getElementById('cfg-key').value  = key;
+    document.getElementById('cfg-site').value = site || '';
+    connectSupabase();
+  }
+});
+
+// ─── NAV ──────────────────────────────────────────────────
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  else document.querySelector(`[onclick*="'${page}'"]`)?.classList.add('active');
+  const titles = {dashboard:'لوحة التحكم',subscribers:'المشتركين',distributors:'الموزعين',channels:'القنوات',settings:'الإعدادات'};
+  document.querySelector('.page-title').innerHTML = `<span>${titles[page]}</span>`;
+  if (page === 'subscribers') loadSubscribers();
+  if (page === 'distributors') loadDistributors();
+  if (page === 'channels') loadChannels();
+}
+
+function openModal(id) {
+  document.getElementById('modal-' + id).classList.add('open');
+  if (id === 'add-subscriber') populateDistSelect();
+}
+function closeModal(id) { document.getElementById('modal-' + id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); }));
+
+// ─── TOAST ────────────────────────────────────────────────
+function showToast(msg, color='var(--green)') {
+  const t = document.getElementById('toast');
+  t.style.borderColor = color; t.style.color = color;
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+function copyEl(id) {
+  navigator.clipboard.writeText(document.getElementById(id).textContent)
+    .then(() => showToast('تم نسخ الرابط! 📋'));
+}
+
+// ─── LINKS ────────────────────────────────────────────────
+function buildLinks(sub) {
+  const page = `${SITE_URL}/stream.html?u=${sub.username}`;
+  const m3u  = `${SITE_URL}/get.html?username=${sub.username}&password=${sub.password}&type=m3u_plus&output=ts`;
+  return { page, m3u, host: SITE_URL, username: sub.username, password: sub.password };
+}
+
+function showLinks(sub) {
+  const lnk = buildLinks(sub);
+  document.getElementById('link-sub-info').textContent = `👤 ${sub.name} — ${sub.username}`;
+  document.getElementById('link-page').textContent = lnk.page;
+  document.getElementById('link-m3u').textContent  = lnk.m3u;
+  document.getElementById('xc-host').textContent   = lnk.host;
+  document.getElementById('xc-user').textContent   = lnk.username;
+  document.getElementById('xc-pass').textContent   = lnk.password;
+  openModal('link');
+}
+
+// ─── LOAD ALL ─────────────────────────────────────────────
+async function loadAll() {
+  await Promise.all([loadSubscribers(), loadDistributors(), loadChannels()]);
+  updateStats();
+}
+
+// ─── SUBSCRIBERS ──────────────────────────────────────────
+async function loadSubscribers() {
+  if (!db) return;
+  const { data, error } = await db.from('subscribers').select('*, distributors(name)').order('created_at', {ascending:false});
+  if (error) { showToast('خطأ في تحميل المشتركين','var(--red)'); return; }
+  subscribers = data || [];
+  renderSubscribers();
+  renderRecent();
+  updateStats();
+}
+
+function renderSubscribers() {
+  const tb = document.getElementById('subs-table');
+  if (!subscribers.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="9">لا توجد مشتركين بعد</td></tr>'; return; }
+  tb.innerHTML = subscribers.map((s,i) => {
+    const lnk = buildLinks(s);
+    const today = new Date(); const exp = new Date(s.expiry_date);
+    const active = s.status === 'active' && exp >= today;
+    const distName = s.distributors?.name || '—';
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><b>${s.name}</b><br><span style="font-size:11px;color:var(--muted)">${s.phone||''}</span></td>
+      <td style="font-size:12px;color:var(--accent)">${s.username}</td>
+      <td><div class="link-pill" onclick="showLinks(${JSON.stringify(s).replace(/"/g,'&quot;')})">🔗 عرض الروابط</div></td>
+      <td style="font-size:12px">${s.package}</td>
+      <td><span class="badge badge-dist">${distName}</span></td>
+      <td><span class="badge ${active?'badge-active':'badge-expired'}">${active?'نشط':'منتهي'}</span></td>
+      <td style="font-size:12px">${s.expiry_date}</td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn btn-green btn-sm" onclick='showLinks(${JSON.stringify(s)})'>🔗</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSub('${s.id}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRecent() {
+  const tb = document.getElementById('recent-table');
+  const list = subscribers.slice(0, 5);
+  if (!list.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="6">لا توجد بيانات</td></tr>'; return; }
+  tb.innerHTML = list.map((s,i) => {
+    const today = new Date(); const exp = new Date(s.expiry_date);
+    const active = s.status === 'active' && exp >= today;
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><b>${s.name}</b></td>
+      <td><div class="link-pill" onclick='showLinks(${JSON.stringify(s)})'>🔗 روابط الاشتراك</div></td>
+      <td style="font-size:12px">${s.package}</td>
+      <td><span class="badge ${active?'badge-active':'badge-expired'}">${active?'نشط':'منتهي'}</span></td>
+      <td style="font-size:12px">${s.expiry_date}</td>
+    </tr>`;
+  }).join('');
+}
+
+function genId(len=8) { return Math.random().toString(36).substr(2,len); }
+function addDays(n) {
+  const d = new Date(); d.setDate(d.getDate()+parseInt(n));
+  return d.toISOString().split('T')[0];
+}
+
+async function addSubscriber() {
+  const name = document.getElementById('sub-name').value.trim();
+  const user = document.getElementById('sub-user').value.trim();
+  if (!name || !user) { showToast('يرجى ملء الاسم واسم المستخدم','var(--red)'); return; }
+  const pass    = document.getElementById('sub-pass').value || genId();
+  const pkg     = document.getElementById('sub-package').value;
+  const dur     = document.getElementById('sub-duration').value;
+  const distId  = document.getElementById('sub-dist').value || null;
+  const phone   = document.getElementById('sub-phone').value;
+
+  const btn = document.getElementById('btn-add-sub');
+  btn.innerHTML = '⏳ جاري الحفظ...'; btn.disabled = true;
+
+  const { data, error } = await db.from('subscribers').insert([{
+    name, username: user, password: pass, phone,
+    package: pkg, duration: parseInt(dur),
+    expiry_date: addDays(dur),
+    dist_id: distId, status: 'active',
+    max_connections: pkg.includes('1')?1:pkg.includes('2')?2:pkg.includes('4')?4:6
+  }]).select().single();
+
+  btn.innerHTML = '✅ إضافة وإنشاء رابط'; btn.disabled = false;
+
+  if (error) {
+    showToast('خطأ: ' + (error.message.includes('unique') ? 'اسم المستخدم موجود مسبقاً' : error.message), 'var(--red)');
+    return;
+  }
+  closeModal('add-subscriber');
+  ['sub-name','sub-user','sub-pass','sub-phone'].forEach(id => document.getElementById(id).value = '');
+  await loadSubscribers();
+  showToast(`✅ تم إضافة ${name} بنجاح!`);
+  setTimeout(() => showLinks(data), 500);
+}
+
+async function deleteSub(id) {
+  if (!confirm('هل تريد حذف هذا المشترك نهائياً؟')) return;
+  await db.from('subscribers').delete().eq('id', id);
+  await loadSubscribers();
+  showToast('تم الحذف', 'var(--red)');
+}
+
+// ─── DISTRIBUTORS ─────────────────────────────────────────
+async function loadDistributors() {
+  if (!db) return;
+  const { data, error } = await db.from('distributors').select('*').order('created_at', {ascending:false});
+  if (error) return;
+  distributors = data || [];
+  renderDistributors();
+  updateStats();
+}
+
+function renderDistributors() {
+  const tb = document.getElementById('dists-table');
+  if (!distributors.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="7">لا توجد موزعين بعد</td></tr>'; return; }
+  tb.innerHTML = distributors.map((d,i) => {
+    const cnt = subscribers.filter(s => s.dist_id === d.id).length;
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><b>${d.name}</b><br><span style="font-size:11px;color:var(--muted)">${d.email||''}</span></td>
+      <td><span style="font-family:monospace;font-size:12px;color:var(--gold)">${d.ref_code}</span></td>
+      <td><b style="color:var(--accent)">${cnt}</b></td>
+      <td><b style="color:var(--green)">${d.credits}</b></td>
+      <td><span class="badge badge-active">نشط</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteDist('${d.id}')">🗑</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function populateDistSelect() {
+  const sel = document.getElementById('sub-dist');
+  sel.innerHTML = '<option value="">— بدون موزع —</option>';
+  distributors.forEach(d => sel.innerHTML += `<option value="${d.id}">${d.name}</option>`);
+}
+
+async function addDistributor() {
+  const name = document.getElementById('dist-name').value.trim();
+  if (!name) { showToast('يرجى إدخال اسم الموزع', 'var(--red)'); return; }
+  const btn = document.getElementById('btn-add-dist');
+  btn.innerHTML = '⏳...'; btn.disabled = true;
+
+  const { error } = await db.from('distributors').insert([{
+    name,
+    phone:      document.getElementById('dist-phone').value,
+    email:      document.getElementById('dist-email').value,
+    commission: parseInt(document.getElementById('dist-commission').value) || 0,
+    credits:    parseInt(document.getElementById('dist-credits').value) || 0,
+  }]);
+
+  btn.innerHTML = '✅ إضافة موزع'; btn.disabled = false;
+  if (error) { showToast('خطأ: ' + error.message, 'var(--red)'); return; }
+  closeModal('add-distributor');
+  ['dist-name','dist-phone','dist-email','dist-commission','dist-credits'].forEach(id => document.getElementById(id).value = '');
+  await loadDistributors();
+  showToast(`✅ تم إضافة الموزع ${name}!`);
+}
+
+async function deleteDist(id) {
+  if (!confirm('هل تريد حذف هذا الموزع؟')) return;
+  await db.from('distributors').delete().eq('id', id);
+  await loadDistributors();
+  showToast('تم الحذف', 'var(--red)');
+}
+
+// ─── CHANNELS ─────────────────────────────────────────────
+async function loadChannels() {
+  if (!db) return;
+  const { data } = await db.from('channels').select('*').order('sort_order').limit(200);
+  channels_cache = data || [];
+  renderChannels();
+  updateStats();
+}
+
+function renderChannels() {
+  const el = document.getElementById('channel-list');
+  document.getElementById('ch-count').textContent = channels_cache.length ? `(${channels_cache.length} قناة)` : '';
+  if (!channels_cache.length) { el.innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px;font-size:13px">لم يتم تحميل قنوات بعد</div>'; return; }
+  el.innerHTML = channels_cache.slice(0,100).map((ch,i) => `
+    <div class="channel-item">
+      <div class="channel-num">${i+1}</div>
+      <div style="flex:1"><div class="channel-name">${ch.name}</div><div class="channel-cat">📁 ${ch.category}</div></div>
+      <span class="badge badge-active">● بث</span>
+    </div>
+  `).join('') + (channels_cache.length > 100 ? `<div style="text-align:center;color:var(--muted);padding:14px;font-size:12px">... و ${channels_cache.length-100} قناة أخرى محفوظة</div>` : '');
+}
+
+function parseM3U(text) {
+  const lines = text.split('\n'); const chs = []; let cur = null; let i = 0;
+  for (let line of lines) {
+    line = line.trim();
+    if (line.startsWith('#EXTINF')) {
+      const nm = line.match(/,(.+)$/); const cat = line.match(/group-title="([^"]+)"/);
+      cur = { name: nm ? nm[1].trim() : 'قناة', category: cat ? cat[1] : 'عام', sort_order: i++ };
+    } else if (line && !line.startsWith('#') && cur) {
+      cur.stream_url = line; chs.push(cur); cur = null;
+    }
+  }
+  return chs;
+}
+
+async function saveChannelsToDB(list) {
+  // Save in batches of 100
+  for (let i = 0; i < list.length; i += 100) {
+    await db.from('channels').insert(list.slice(i, i+100));
+  }
+}
+
+async function loadM3UUrl() {
+  const url = document.getElementById('m3u-url').value.trim();
+  if (!url) { showToast('أدخل الرابط أولاً', 'var(--red)'); return; }
+  showToast('⏳ جاري تحميل القائمة...', 'var(--accent)');
+  // Note: CORS may block direct fetch; best hosted on same server or use a proxy
+  try {
+    const res = await fetch(url);
+    const text = await res.text();
+    const list = parseM3U(text);
+    await db.from('channels').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    await saveChannelsToDB(list);
+    await loadChannels();
+    showToast(`✅ تم حفظ ${list.length} قناة!`);
+  } catch(e) {
+    showToast('❌ فشل التحميل — تحقق من الرابط أو CORS', 'var(--red)');
+  }
+}
+
+async function loadM3UFile(input) {
+  const file = input.files[0]; if (!file) return;
+  const text = await file.text();
+  const list = parseM3U(text);
+  showToast(`⏳ جاري حفظ ${list.length} قناة...`, 'var(--accent)');
+  await db.from('channels').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  await saveChannelsToDB(list);
+  await loadChannels();
+  showToast(`✅ تم حفظ ${list.length} قناة!`);
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) loadM3UFile({ files: [file] });
+}
+
+async function clearChannels() {
+  if (!confirm('حذف جميع القنوات من قاعدة البيانات؟')) return;
+  await db.from('channels').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  channels_cache = []; renderChannels(); updateStats();
+  showToast('تم مسح القنوات', 'var(--red)');
+}
+
+// ─── STATS ────────────────────────────────────────────────
+function updateStats() {
+  const active = subscribers.filter(s => {
+    return s.status === 'active' && new Date(s.expiry_date) >= new Date();
+  }).length;
+  document.getElementById('stat-subs').textContent     = subscribers.length;
+  document.getElementById('stat-active').textContent   = active;
+  document.getElementById('stat-dists').textContent    = distributors.length;
+  document.getElementById('stat-channels').textContent = channels_cache.length;
+  document.getElementById('sub-badge').textContent     = subscribers.length;
+  document.getElementById('dist-badge').textContent    = distributors.length;
+}
+
+function filterTable(tableId, q) {
+  document.getElementById(tableId).querySelectorAll('tr').forEach(r => {
+    r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+async function saveSettingsToDB() {
+  const site = document.getElementById('s-site').value.trim().replace(/\/$/, '');
+  SITE_URL = site;
+  localStorage.setItem('site_url', site);
+  showToast('✅ تم حفظ الإعدادات!');
+}
+</script>
+</body>
+</html>
