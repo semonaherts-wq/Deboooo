@@ -2,257 +2,1086 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IPTV Stream</title>
-<!-- Supabase SDK -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPTV Pro — لوحة التحكم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 <style>
+  :root {
+    --bg: #0a0d14;
+    --surface: #111622;
+    --surface2: #161d2e;
+    --border: #1e2a42;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --green: #00e676;
+    --red: #ff3d71;
+    --gold: #ffd700;
+    --text: #e8eaf6;
+    --muted: #6b7a99;
+    --glow: 0 0 20px rgba(0,212,255,0.3);
+  }
+
   * { margin:0; padding:0; box-sizing:border-box; }
+
   body {
-    font-family: 'Segoe UI', sans-serif;
-    background: #0a0d14;
-    color: #e8eaf6;
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
     min-height: 100vh;
-    display: flex; align-items: center; justify-content: center;
-    padding: 20px;
+    overflow-x: hidden;
   }
-  .card {
-    background: #111622;
-    border: 1px solid #1e2a42;
-    border-radius: 18px;
-    padding: 36px;
-    max-width: 500px;
-    width: 100%;
-    text-align: center;
+
+  /* Animated background grid */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none; z-index:0;
+    animation: gridMove 20s linear infinite;
   }
-  .logo { font-size: 48px; margin-bottom: 12px; }
-  h1 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
-  h1 span { color: #00d4ff; }
-  .sub-text { color: #6b7a99; font-size: 14px; margin-bottom: 28px; }
-  .info-box {
-    background: #161d2e;
-    border: 1px solid #1e2a42;
-    border-radius: 12px;
-    padding: 18px;
-    margin-bottom: 16px;
-    text-align: right;
+  @keyframes gridMove { to { background-position: 0 40px, 40px 0; } }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: fixed; right:0; top:0; bottom:0;
+    width: 240px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    z-index: 100;
+    box-shadow: -4px 0 30px rgba(0,0,0,0.5);
   }
-  .info-label { font-size: 11px; color: #6b7a99; font-weight: 700; margin-bottom: 6px; letter-spacing: 1px; }
-  .info-value {
-    font-size: 13px;
-    color: #00d4ff;
-    word-break: break-all;
-    font-family: monospace;
-    background: #0a0d14;
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid #1e2a42;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+
+  .logo {
+    padding: 24px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
   }
-  .info-value span { flex: 1; }
-  .copy-btn {
-    background: #00d4ff;
-    color: #000;
-    border: none;
-    border-radius: 6px;
-    padding: 5px 10px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: .2s;
-    flex-shrink: 0;
+  .logo-icon {
+    width:40px; height:40px;
+    background: linear-gradient(135deg, var(--accent), #0066ff);
+    border-radius: 10px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Rajdhani',sans-serif; font-weight:700; font-size:14px;
+    color:#fff; box-shadow: var(--glow);
+    flex-shrink:0;
   }
-  .copy-btn:hover { background: #00b8d9; }
-  .badge-active {
-    display: inline-block;
-    background: rgba(0,230,118,0.15);
-    color: #00e676;
-    border: 1px solid rgba(0,230,118,0.3);
-    border-radius: 20px;
-    padding: 4px 14px;
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 20px;
+  .logo-text { font-size:18px; font-weight:900; }
+  .logo-text span { color:var(--accent); }
+
+  nav { flex:1; padding:16px 0; overflow-y:auto; }
+  .nav-section { padding: 8px 16px 4px; font-size:10px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; }
+
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding: 11px 20px;
+    cursor:pointer; transition: all .2s;
+    border-right: 3px solid transparent;
+    font-size:14px; font-weight:600;
+    color: var(--muted);
+    position:relative;
   }
-  .badge-expired {
-    display: inline-block;
-    background: rgba(255,61,113,0.15);
-    color: #ff3d71;
-    border: 1px solid rgba(255,61,113,0.3);
-    border-radius: 20px;
-    padding: 4px 14px;
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 20px;
+  .nav-item:hover { background:rgba(0,212,255,0.05); color:var(--text); }
+  .nav-item.active {
+    background: rgba(0,212,255,0.08);
+    color:var(--accent);
+    border-right-color: var(--accent);
   }
-  .expiry { font-size: 13px; color: #6b7a99; margin-top: 18px; }
-  .expiry b { color: #ffd700; }
-  .apps { margin-top: 24px; }
-  .apps-title { font-size: 12px; color: #6b7a99; margin-bottom: 12px; }
-  .app-list { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .app-tag {
-    background: #161d2e;
-    border: 1px solid #1e2a42;
-    border-radius: 8px;
-    padding: 6px 14px;
-    font-size: 12px;
-    color: #6b7a99;
+  .nav-item .icon { font-size:18px; width:22px; text-align:center; }
+  .nav-badge {
+    margin-right:auto; background:var(--accent2);
+    color:#fff; font-size:10px; font-weight:700;
+    padding: 2px 6px; border-radius:10px; margin-left:auto;
   }
-  .error-box {
-    background: rgba(255,61,113,0.1);
-    border: 1px solid rgba(255,61,113,0.3);
-    border-radius: 12px;
-    padding: 20px;
-    color: #ff3d71;
-    font-size: 14px;
+
+  .sidebar-footer {
+    padding:16px; border-top:1px solid var(--border);
+    display:flex; align-items:center; gap:10px;
   }
-  .loader { color: #6b7a99; font-size: 14px; padding: 20px; }
+  .avatar {
+    width:36px;height:36px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),#0066ff);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700; font-size:14px; flex-shrink:0;
+  }
+  .user-info .name { font-size:13px; font-weight:700; }
+  .user-info .role { font-size:11px; color:var(--muted); }
+
+  /* ── MAIN ── */
+  .main {
+    margin-right: 240px;
+    min-height: 100vh;
+    position: relative; z-index:1;
+  }
+
+  .topbar {
+    position:sticky; top:0; z-index:50;
+    background:rgba(10,13,20,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom:1px solid var(--border);
+    padding: 14px 28px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .page-title { font-size:20px; font-weight:900; }
+  .page-title span { color:var(--accent); }
+
+  .topbar-actions { display:flex; gap:10px; align-items:center; }
+  .btn-notif {
+    width:36px; height:36px; border-radius:8px;
+    background:var(--surface); border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer; font-size:16px; position:relative;
+    transition:.2s;
+  }
+  .btn-notif:hover { border-color:var(--accent); }
+  .notif-dot {
+    position:absolute; top:6px; right:6px;
+    width:8px;height:8px;border-radius:50%;background:var(--red);
+  }
+
+  /* ── PAGES ── */
+  .page { display:none; padding:28px; animation:fadeIn .3s ease; }
+  .page.active { display:block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+  /* ── STATS ── */
+  .stats-grid {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:16px;
+    margin-bottom:28px;
+  }
+  .stat-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:20px;
+    position:relative; overflow:hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .stat-card:hover { transform:translateY(-3px); box-shadow:0 8px 30px rgba(0,0,0,0.3); }
+  .stat-card::before {
+    content:''; position:absolute; top:0; right:0;
+    width:60px;height:60px; border-radius:0 14px 0 60px;
+    opacity:.15;
+  }
+  .stat-card.blue::before { background:var(--accent); }
+  .stat-card.orange::before { background:var(--accent2); }
+  .stat-card.green::before { background:var(--green); }
+  .stat-card.gold::before { background:var(--gold); }
+
+  .stat-icon { font-size:26px; margin-bottom:10px; }
+  .stat-value { font-size:32px; font-weight:900; line-height:1; margin-bottom:4px; }
+  .stat-card.blue .stat-value { color:var(--accent); }
+  .stat-card.orange .stat-value { color:var(--accent2); }
+  .stat-card.green .stat-value { color:var(--green); }
+  .stat-card.gold .stat-value { color:var(--gold); }
+  .stat-label { font-size:13px; color:var(--muted); font-weight:600; }
+  .stat-change { font-size:11px; margin-top:6px; color:var(--green); }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .section-title { font-size:17px; font-weight:800; }
+  .section-title span { color:var(--accent); margin-left:6px; font-size:13px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display:inline-flex; align-items:center; gap:7px;
+    padding: 9px 18px; border-radius:9px; border:none;
+    font-family:'Cairo',sans-serif; font-size:13px; font-weight:700;
+    cursor:pointer; transition:all .2s;
+  }
+  .btn-primary { background:var(--accent); color:#000; }
+  .btn-primary:hover { background:#00b8d9; box-shadow:var(--glow); }
+  .btn-orange { background:var(--accent2); color:#fff; }
+  .btn-orange:hover { background:#e5602e; }
+  .btn-ghost {
+    background:transparent; color:var(--muted);
+    border:1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-danger { background:rgba(255,61,113,0.15); color:var(--red); border:1px solid rgba(255,61,113,0.3); }
+  .btn-danger:hover { background:rgba(255,61,113,0.25); }
+  .btn-green { background:rgba(0,230,118,0.15); color:var(--green); border:1px solid rgba(0,230,118,0.3); }
+  .btn-green:hover { background:rgba(0,230,118,0.25); }
+  .btn-sm { padding:6px 12px; font-size:12px; }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; overflow:hidden;
+  }
+  .table-toolbar {
+    padding:14px 18px;
+    border-bottom:1px solid var(--border);
+    display:flex; gap:10px; align-items:center;
+  }
+  .search-box {
+    flex:1; background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; padding:8px 14px;
+    color:var(--text); font-family:'Cairo',sans-serif; font-size:13px;
+    outline:none; transition:.2s;
+  }
+  .search-box:focus { border-color:var(--accent); }
+  .search-box::placeholder { color:var(--muted); }
+
+  table { width:100%; border-collapse:collapse; }
+  thead { background:var(--surface2); }
+  th {
+    padding:12px 16px; text-align:right;
+    font-size:12px; font-weight:700; color:var(--muted);
+    letter-spacing:.5px; text-transform:uppercase;
+    border-bottom:1px solid var(--border);
+  }
+  td {
+    padding:13px 16px; font-size:13px;
+    border-bottom:1px solid rgba(30,42,66,0.5);
+    vertical-align:middle;
+  }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(0,212,255,0.03); }
+
+  .badge {
+    display:inline-block; padding:3px 10px; border-radius:20px;
+    font-size:11px; font-weight:700;
+  }
+  .badge-active { background:rgba(0,230,118,0.15); color:var(--green); }
+  .badge-expired { background:rgba(255,61,113,0.15); color:var(--red); }
+  .badge-trial { background:rgba(255,215,0,0.15); color:var(--gold); }
+  .badge-dist { background:rgba(0,212,255,0.15); color:var(--accent); }
+
+  .copy-link {
+    display:flex; align-items:center; gap:6px;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:6px; padding:4px 10px; font-size:11px; color:var(--muted);
+    cursor:pointer; transition:.2s; max-width:200px; overflow:hidden;
+    white-space:nowrap; text-overflow:ellipsis;
+  }
+  .copy-link:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* ── MODAL ── */
+  .overlay {
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.7); backdrop-filter:blur(4px);
+    z-index:500; display:none; align-items:center; justify-content:center;
+  }
+  .overlay.open { display:flex; }
+
+  .modal {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:18px; width:100%; max-width:520px;
+    padding:28px; position:relative;
+    animation:modalIn .3s cubic-bezier(.34,1.56,.64,1);
+    max-height:90vh; overflow-y:auto;
+  }
+  @keyframes modalIn { from{opacity:0;transform:scale(.9)} to{opacity:1;transform:none} }
+
+  .modal-title {
+    font-size:18px; font-weight:800; margin-bottom:22px;
+    padding-bottom:14px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:10px;
+  }
+  .modal-title .icon { color:var(--accent); }
+  .modal-close {
+    position:absolute; top:20px; left:20px;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; width:32px; height:32px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer; font-size:16px; color:var(--muted);
+    transition:.2s;
+  }
+  .modal-close:hover { border-color:var(--red); color:var(--red); }
+
+  .form-group { margin-bottom:16px; }
+  .form-label { display:block; font-size:13px; font-weight:700; margin-bottom:7px; color:var(--muted); }
+  .form-input, .form-select {
+    width:100%; background:var(--surface2); border:1px solid var(--border);
+    border-radius:9px; padding:10px 14px;
+    color:var(--text); font-family:'Cairo',sans-serif; font-size:14px;
+    outline:none; transition:.2s;
+    appearance:none;
+  }
+  .form-input:focus, .form-select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,212,255,0.1); }
+  .form-input::placeholder { color:var(--muted); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+  .link-result {
+    background:var(--surface2); border:1px solid var(--accent);
+    border-radius:10px; padding:14px;
+    display:flex; align-items:center; gap:10px;
+    margin-top:16px;
+  }
+  .link-url {
+    flex:1; font-size:12px; color:var(--accent);
+    word-break:break-all; font-family:monospace;
+  }
+
+  /* ── CHANNELS ── */
+  .channels-upload {
+    background:var(--surface); border:2px dashed var(--border);
+    border-radius:16px; padding:40px; text-align:center;
+    margin-bottom:24px; transition:.3s; cursor:pointer;
+  }
+  .channels-upload:hover, .channels-upload.drag { border-color:var(--accent); background:rgba(0,212,255,0.03); }
+  .upload-icon { font-size:48px; margin-bottom:12px; }
+  .upload-title { font-size:18px; font-weight:800; margin-bottom:6px; }
+  .upload-sub { font-size:13px; color:var(--muted); margin-bottom:20px; }
+  .upload-orline { display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:12px; }
+  .upload-orline::before, .upload-orline::after { content:'';flex:1;height:1px;background:var(--border); }
+
+  .link-input-group {
+    display:flex; gap:10px; align-items:center;
+  }
+  .link-input-group .form-input { flex:1; }
+
+  .channel-list {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; overflow:hidden;
+  }
+  .channel-item {
+    display:flex; align-items:center; gap:14px;
+    padding:14px 18px; border-bottom:1px solid rgba(30,42,66,0.5);
+    transition:.2s;
+  }
+  .channel-item:last-child { border-bottom:none; }
+  .channel-item:hover { background:rgba(0,212,255,0.03); }
+  .channel-num {
+    width:28px; height:28px; border-radius:6px;
+    background:var(--surface2); border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px; font-weight:700; color:var(--muted); flex-shrink:0;
+  }
+  .channel-name { flex:1; font-size:14px; font-weight:700; }
+  .channel-cat { font-size:11px; color:var(--muted); margin-top:2px; }
+  .channel-status { font-size:10px; }
+
+  /* ── TOAST ── */
   .toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(60px);
-    background: #111622; border: 1px solid #00e676;
-    border-radius: 10px; padding: 12px 20px;
-    color: #00e676; font-size: 13px; font-weight: 700;
-    transition: .3s; opacity: 0; z-index: 999;
+    position:fixed; bottom:28px; left:28px;
+    background:var(--surface); border:1px solid var(--green);
+    border-radius:12px; padding:14px 20px;
+    display:flex;align-items:center;gap:10px;
+    font-size:13px; font-weight:700; color:var(--green);
+    z-index:1000; transform:translateY(80px); opacity:0;
+    transition:all .3s cubic-bezier(.34,1.56,.64,1);
+    box-shadow:0 8px 30px rgba(0,0,0,.4);
   }
-  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.show { transform:none; opacity:1; }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:900px){
+    .stats-grid{grid-template-columns:1fr 1fr;}
+    .sidebar{width:200px;}
+    .main{margin-right:200px;}
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:var(--surface)}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
 </style>
 </head>
 <body>
-<div class="card" id="card">
-  <div class="loader">⏳ جاري التحقق من الاشتراك...</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">TV</div>
+    <div class="logo-text">IPTV<span>Pro</span></div>
+  </div>
+  <nav>
+    <div class="nav-section">القائمة</div>
+    <div class="nav-item active" onclick="navigate('dashboard',this)">
+      <span class="icon">📊</span> لوحة التحكم
+    </div>
+    <div class="nav-section">الإدارة</div>
+    <div class="nav-item" onclick="navigate('subscribers',this)">
+      <span class="icon">👤</span> المشتركين
+      <span class="nav-badge" id="sub-badge">0</span>
+    </div>
+    <div class="nav-item" onclick="navigate('distributors',this)">
+      <span class="icon">🏪</span> الموزعين
+      <span class="nav-badge" id="dist-badge">0</span>
+    </div>
+    <div class="nav-section">المحتوى</div>
+    <div class="nav-item" onclick="navigate('channels',this)">
+      <span class="icon">📺</span> القنوات
+    </div>
+    <div class="nav-section">النظام</div>
+    <div class="nav-item" onclick="navigate('settings',this)">
+      <span class="icon">⚙️</span> الإعدادات
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="avatar">A</div>
+    <div class="user-info">
+      <div class="name">المدير</div>
+      <div class="role">Admin</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title">لوحة <span>التحكم</span></div>
+    <div class="topbar-actions">
+      <div class="btn-notif">🔔<div class="notif-dot"></div></div>
+      <button class="btn btn-primary" onclick="openModal('add-subscriber')">➕ مشترك جديد</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card blue">
+        <div class="stat-icon">👤</div>
+        <div class="stat-value" id="stat-subs">0</div>
+        <div class="stat-label">إجمالي المشتركين</div>
+        <div class="stat-change">↑ +0 هذا الشهر</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value" id="stat-active">0</div>
+        <div class="stat-label">اشتراكات نشطة</div>
+        <div class="stat-change">⬤ يعمل الآن</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-icon">🏪</div>
+        <div class="stat-value" id="stat-dists">0</div>
+        <div class="stat-label">الموزعين</div>
+        <div class="stat-change">↑ +0 جديد</div>
+      </div>
+      <div class="stat-card gold">
+        <div class="stat-icon">📺</div>
+        <div class="stat-value" id="stat-channels">0</div>
+        <div class="stat-label">القنوات المحملة</div>
+        <div class="stat-change">↑ آخر تحديث اليوم</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">آخر المشتركين <span id="recent-count"></span></div>
+      <button class="btn btn-ghost btn-sm" onclick="navigate('subscribers',document.querySelector('.nav-item:nth-child(4))'))">عرض الكل</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>الاسم</th>
+            <th>رابط الاشتراك</th>
+            <th>الباقة</th>
+            <th>الحالة</th>
+            <th>تاريخ الانتهاء</th>
+          </tr>
+        </thead>
+        <tbody id="recent-table">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px">لا توجد بيانات بعد</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SUBSCRIBERS -->
+  <div class="page" id="page-subscribers">
+    <div class="section-header">
+      <div class="section-title">إدارة المشتركين</div>
+      <button class="btn btn-primary" onclick="openModal('add-subscriber')">➕ إضافة مشترك</button>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <input class="search-box" placeholder="🔍  ابحث عن مشترك..." oninput="filterTable('subs-table',this.value)">
+        <button class="btn btn-ghost btn-sm">تصدير</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>الاسم</th>
+            <th>اسم المستخدم</th>
+            <th>رابط M3U</th>
+            <th>الباقة</th>
+            <th>الموزع</th>
+            <th>الحالة</th>
+            <th>الانتهاء</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="subs-table">
+          <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:30px">لا توجد مشتركين</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DISTRIBUTORS -->
+  <div class="page" id="page-distributors">
+    <div class="section-header">
+      <div class="section-title">إدارة الموزعين</div>
+      <button class="btn btn-orange" onclick="openModal('add-distributor')">➕ إضافة موزع</button>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <input class="search-box" placeholder="🔍  ابحث عن موزع..." oninput="filterTable('dists-table',this.value)">
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>اسم الموزع</th>
+            <th>رمز المرجع</th>
+            <th>عدد المشتركين</th>
+            <th>الرصيد</th>
+            <th>الحالة</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="dists-table">
+          <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">لا توجد موزعين</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CHANNELS -->
+  <div class="page" id="page-channels">
+    <div class="channels-upload" id="drop-zone" ondragover="e=>e.preventDefault()" ondrop="handleDrop(event)">
+      <div class="upload-icon">📡</div>
+      <div class="upload-title">تحميل ملف القنوات</div>
+      <div class="upload-sub">اسحب وأفلت ملف M3U/M3U8 هنا</div>
+      <input type="file" id="m3u-file" accept=".m3u,.m3u8,.txt" style="display:none" onchange="loadM3UFile(this)">
+      <button class="btn btn-primary" onclick="document.getElementById('m3u-file').click()">📂 اختر ملف</button>
+      <div class="upload-orline">أو</div>
+      <div class="link-input-group">
+        <input class="form-input" id="m3u-url" placeholder="https://example.com/playlist.m3u8" style="max-width:380px">
+        <button class="btn btn-orange" onclick="loadM3UUrl()">⬇️ تحميل الرابط</button>
+      </div>
+    </div>
+    <div class="section-header">
+      <div class="section-title">القنوات المحملة <span id="ch-count"></span></div>
+      <button class="btn btn-ghost btn-sm" onclick="clearChannels()">🗑️ مسح الكل</button>
+    </div>
+    <div class="channel-list" id="channel-list">
+      <div style="text-align:center;color:var(--muted);padding:30px;font-size:13px">لم يتم تحميل قنوات بعد</div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="section-header"><div class="section-title">إعدادات النظام</div></div>
+    <div class="table-wrap" style="padding:24px;max-width:540px">
+      <div class="form-group">
+        <label class="form-label">اسم الخادم / السيرفر</label>
+        <input class="form-input" id="server-name" value="IPTV Pro Server">
+      </div>
+      <div class="form-group">
+        <label class="form-label">رابط السيرفر (Base URL)</label>
+        <input class="form-input" id="base-url" value="http://iptv.example.com:8080">
+      </div>
+      <div class="form-group">
+        <label class="form-label">منفذ HTTP</label>
+        <input class="form-input" id="http-port" value="8080">
+      </div>
+      <div class="form-group">
+        <label class="form-label">مفتاح API السري</label>
+        <input class="form-input" id="api-key" value="sk-iptv-2024-secret" type="password">
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+    </div>
+  </div>
+</main>
+
+<!-- ══ MODALS ══ -->
+
+<!-- Add Subscriber Modal -->
+<div class="overlay" id="modal-add-subscriber">
+  <div class="modal">
+    <div class="modal-title"><span class="icon">👤</span> إضافة مشترك جديد</div>
+    <button class="modal-close" onclick="closeModal('add-subscriber')">✕</button>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">الاسم الكامل *</label>
+        <input class="form-input" id="sub-name" placeholder="محمد علي">
+      </div>
+      <div class="form-group">
+        <label class="form-label">اسم المستخدم *</label>
+        <input class="form-input" id="sub-user" placeholder="user123">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">كلمة المرور</label>
+        <input class="form-input" id="sub-pass" placeholder="••••••••" type="password">
+      </div>
+      <div class="form-group">
+        <label class="form-label">رقم الهاتف</label>
+        <input class="form-input" id="sub-phone" placeholder="+966xxxxxxxx">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">الباقة</label>
+        <select class="form-select" id="sub-package">
+          <option>أساسي - 1 شاشة</option>
+          <option>قياسي - 2 شاشة</option>
+          <option>مميز - 4 شاشات</option>
+          <option>VIP - 6 شاشات</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">مدة الاشتراك</label>
+        <select class="form-select" id="sub-duration">
+          <option value="7">7 أيام</option>
+          <option value="30">شهر واحد</option>
+          <option value="90">3 أشهر</option>
+          <option value="180">6 أشهر</option>
+          <option value="365">سنة كاملة</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">الموزع (اختياري)</label>
+      <select class="form-select" id="sub-dist">
+        <option value="">— بدون موزع —</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px">
+      <button class="btn btn-ghost" onclick="closeModal('add-subscriber')">إلغاء</button>
+      <button class="btn btn-primary" onclick="addSubscriber()">✅ إضافة وإنشاء رابط</button>
+    </div>
+  </div>
 </div>
-<div class="toast" id="toast">✅ تم النسخ!</div>
+
+<!-- Add Distributor Modal -->
+<div class="overlay" id="modal-add-distributor">
+  <div class="modal">
+    <div class="modal-title"><span class="icon">🏪</span> إضافة موزع جديد</div>
+    <button class="modal-close" onclick="closeModal('add-distributor')">✕</button>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">اسم الموزع *</label>
+        <input class="form-input" id="dist-name" placeholder="شركة الاتصالات">
+      </div>
+      <div class="form-group">
+        <label class="form-label">رقم الهاتف</label>
+        <input class="form-input" id="dist-phone" placeholder="+966xxxxxxxx">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">البريد الإلكتروني</label>
+        <input class="form-input" id="dist-email" placeholder="dist@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">نسبة العمولة %</label>
+        <input class="form-input" id="dist-commission" type="number" placeholder="20" min="0" max="100">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">الرصيد الابتدائي (اشتراكات)</label>
+      <input class="form-input" id="dist-credits" type="number" placeholder="50">
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px">
+      <button class="btn btn-ghost" onclick="closeModal('add-distributor')">إلغاء</button>
+      <button class="btn btn-orange" onclick="addDistributor()">✅ إضافة موزع</button>
+    </div>
+  </div>
+</div>
+
+<!-- Link Modal -->
+<div class="overlay" id="modal-link">
+  <div class="modal" style="max-width:460px;text-align:center">
+    <div class="modal-title" style="justify-content:center"><span class="icon">🔗</span> رابط الاشتراك</div>
+    <button class="modal-close" onclick="closeModal('link')">✕</button>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:16px" id="link-sub-name">—</div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">رابط M3U</div>
+      <div class="link-result">
+        <span class="link-url" id="link-m3u">—</span>
+        <button class="btn btn-primary btn-sm" onclick="copyText('link-m3u')">نسخ</button>
+      </div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">رابط Xtream Codes</div>
+      <div class="link-result">
+        <span class="link-url" id="link-xc">—</span>
+        <button class="btn btn-primary btn-sm" onclick="copyText('link-xc')">نسخ</button>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">بيانات الدخول</div>
+      <div class="link-result" style="flex-direction:column;align-items:flex-start;gap:4px">
+        <div style="font-size:12px"><b style="color:var(--muted)">URL:</b> <span id="link-host" style="color:var(--accent)"></span></div>
+        <div style="font-size:12px"><b style="color:var(--muted)">Username:</b> <span id="link-uname"></span></div>
+        <div style="font-size:12px"><b style="color:var(--muted)">Password:</b> <span id="link-pwd"></span></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:18px;justify-content:center" onclick="closeModal('link')">✔ تم</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ <span id="toast-msg">تم بنجاح!</span></div>
 
 <script>
-// ══════════════════════════════════════
-//  ضع هنا بيانات Supabase الخاصة بك
-// ══════════════════════════════════════
-const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-const SUPABASE_ANON = 'YOUR_SUPABASE_ANON_KEY';
-// ══════════════════════════════════════
-
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_ANON);
-
-// قراءة username من URL: /stream.html?u=username
-const params   = new URLSearchParams(location.search);
-const username = params.get('u') || params.get('username') || '';
-
-async function load() {
-  const card = document.getElementById('card');
-  if (!username) {
-    card.innerHTML = `<div class="logo">📡</div><div class="error-box">⚠️ لم يتم تحديد المستخدم.<br>تأكد من صحة الرابط.</div>`;
-    return;
+// ─── STATE ───────────────────────────────────────────────
+const state = {
+  subscribers: [],
+  distributors: [],
+  channels: [],
+  settings: {
+    serverName: 'IPTV Pro Server',
+    baseUrl: 'http://iptv.example.com:8080',
+    httpPort: '8080',
+    apiKey: 'sk-iptv-2024-secret'
   }
+};
+let subCounter = 1, distCounter = 1;
 
-  const { data: sub, error } = await db
-    .from('subscribers')
-    .select('*, distributors(name)')
-    .eq('username', username)
-    .single();
-
-  if (error || !sub) {
-    card.innerHTML = `<div class="logo">❌</div><h1>غير <span>موجود</span></h1>
-      <div class="sub-text">لم يتم العثور على هذا الاشتراك</div>
-      <div class="error-box">اسم المستخدم غير صحيح أو تم حذف الاشتراك.</div>`;
-    return;
-  }
-
-  const today    = new Date();
-  const expiry   = new Date(sub.expiry_date);
-  const isActive = sub.status === 'active' && expiry >= today;
-  const daysLeft = Math.ceil((expiry - today) / 86400000);
-
-  // ─── بناء الروابط الحقيقية ───
-  // رابط M3U يشير لصفحة get.html في نفس السيرفر
-  const baseUrl   = location.origin;
-  const m3uUrl    = `${baseUrl}/get.html?u=${sub.username}&p=${sub.password}&type=m3u_plus`;
-  const xcUrl     = `${SUPABASE_URL}/rest/v1/rpc/get_playlist?u=${sub.username}&p=${sub.password}`;
-  const playerUrl = `${baseUrl}/get.html?u=${sub.username}&p=${sub.password}&type=m3u`;
-
-  card.innerHTML = `
-    <div class="logo">📺</div>
-    <h1>IPTV <span>Pro</span></h1>
-    <div class="sub-text">بيانات اشتراكك الشخصية</div>
-    <div class="${isActive ? 'badge-active' : 'badge-expired'}">
-      ${isActive ? '✅ اشتراك نشط' : '❌ اشتراك منتهي'}
-    </div>
-
-    <div class="info-box">
-      <div class="info-label">👤 اسم المشترك</div>
-      <div class="info-value"><span>${sub.name}</span></div>
-    </div>
-
-    ${isActive ? `
-    <div class="info-box">
-      <div class="info-label">🔗 رابط M3U (للتطبيقات)</div>
-      <div class="info-value">
-        <span>${m3uUrl}</span>
-        <button class="copy-btn" onclick="copy('${m3uUrl}')">نسخ</button>
-      </div>
-    </div>
-
-    <div class="info-box">
-      <div class="info-label">📡 بيانات Xtream Codes</div>
-      <div style="background:#0a0d14;border:1px solid #1e2a42;border-radius:8px;padding:12px;text-align:right">
-        <div style="font-size:12px;margin-bottom:6px">
-          <span style="color:#6b7a99">URL: </span>
-          <span style="color:#00d4ff;font-family:monospace">${baseUrl}</span>
-        </div>
-        <div style="font-size:12px;margin-bottom:6px">
-          <span style="color:#6b7a99">Username: </span>
-          <span style="color:#e8eaf6;font-family:monospace">${sub.username}</span>
-        </div>
-        <div style="font-size:12px">
-          <span style="color:#6b7a99">Password: </span>
-          <span style="color:#e8eaf6;font-family:monospace">${sub.password}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="info-box">
-      <div class="info-label">📥 رابط تحميل القائمة مباشرة</div>
-      <div class="info-value">
-        <span>${playerUrl}</span>
-        <button class="copy-btn" onclick="copy('${playerUrl}')">نسخ</button>
-      </div>
-    </div>
-    ` : `<div class="error-box" style="margin-bottom:20px">انتهى اشتراكك. تواصل مع موزعك لتجديده.</div>`}
-
-    <div class="expiry">
-      ${isActive
-        ? `ينتهي الاشتراك في <b>${sub.expiry_date}</b> — باقي <b style="color:#00d4ff">${daysLeft} يوم</b>`
-        : `انتهى في <b>${sub.expiry_date}</b>`}
-    </div>
-
-    <div class="info-box" style="margin-top:16px">
-      <div class="info-label">📦 الباقة</div>
-      <div class="info-value"><span>${sub.package}</span></div>
-    </div>
-
-    <div class="apps">
-      <div class="apps-title">متوافق مع</div>
-      <div class="app-list">
-        <span class="app-tag">TiviMate</span>
-        <span class="app-tag">IPTV Smarters</span>
-        <span class="app-tag">GSE IPTV</span>
-        <span class="app-tag">OTT Navigator</span>
-        <span class="app-tag">VLC</span>
-      </div>
-    </div>
-  `;
+// ─── NAVIGATION ──────────────────────────────────────────
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = {
+    dashboard:'لوحة التحكم', subscribers:'المشتركين',
+    distributors:'الموزعين', channels:'القنوات', settings:'الإعدادات'
+  };
+  document.querySelector('.page-title').innerHTML = `<span>${titles[page]}</span>`;
 }
 
-function copy(text) {
-  navigator.clipboard.writeText(text).then(() => {
-    const t = document.getElementById('toast');
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2500);
+// ─── MODAL ───────────────────────────────────────────────
+function openModal(id) {
+  document.getElementById('modal-' + id).classList.add('open');
+  if (id === 'add-subscriber') populateDistSelect();
+}
+function closeModal(id) {
+  document.getElementById('modal-' + id).classList.remove('open');
+}
+
+// ─── TOAST ───────────────────────────────────────────────
+function showToast(msg, color='var(--green)') {
+  const t = document.getElementById('toast');
+  t.style.borderColor = color;
+  t.style.color = color;
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─── UTILS ───────────────────────────────────────────────
+function genId() { return Math.random().toString(36).substr(2,8).toUpperCase(); }
+function addDays(d) {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + parseInt(d));
+  return dt.toLocaleDateString('ar-SA');
+}
+function copyText(elId) {
+  const t = document.getElementById(elId).textContent;
+  navigator.clipboard.writeText(t).then(() => showToast('تم نسخ الرابط!'));
+}
+function filterTable(tableId, q) {
+  const rows = document.getElementById(tableId).querySelectorAll('tr');
+  rows.forEach(r => {
+    r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
   });
 }
 
-load();
+// ─── GENERATE LINKS ──────────────────────────────────────
+function generateLinks(sub) {
+  const base = document.getElementById('base-url').value || state.settings.baseUrl;
+  const m3u = `${base}/get.php?username=${sub.username}&password=${sub.password}&type=m3u_plus`;
+  const xc  = `${base}/player_api.php?username=${sub.username}&password=${sub.password}`;
+  return { m3u, xc, host: base, username: sub.username, password: sub.password };
+}
+
+function showLinks(id) {
+  const sub = state.subscribers.find(s => s.id === id);
+  if (!sub) return;
+  const lnk = generateLinks(sub);
+  document.getElementById('link-sub-name').textContent = `المشترك: ${sub.name}`;
+  document.getElementById('link-m3u').textContent = lnk.m3u;
+  document.getElementById('link-xc').textContent = lnk.xc;
+  document.getElementById('link-host').textContent = lnk.host;
+  document.getElementById('link-uname').textContent = lnk.username;
+  document.getElementById('link-pwd').textContent = lnk.password;
+  openModal('link');
+}
+
+// ─── ADD SUBSCRIBER ──────────────────────────────────────
+function populateDistSelect() {
+  const sel = document.getElementById('sub-dist');
+  sel.innerHTML = '<option value="">— بدون موزع —</option>';
+  state.distributors.forEach(d => {
+    sel.innerHTML += `<option value="${d.id}">${d.name}</option>`;
+  });
+}
+
+function addSubscriber() {
+  const name = document.getElementById('sub-name').value.trim();
+  const user = document.getElementById('sub-user').value.trim();
+  if (!name || !user) { showToast('يرجى ملء الحقول المطلوبة!','var(--red)'); return; }
+
+  const pass = document.getElementById('sub-pass').value || genId().toLowerCase();
+  const pkg  = document.getElementById('sub-package').value;
+  const dur  = document.getElementById('sub-duration').value;
+  const distId = document.getElementById('sub-dist').value;
+
+  const sub = {
+    id: 'S' + (subCounter++).toString().padStart(4,'0'),
+    name, username: user, password: pass,
+    phone: document.getElementById('sub-phone').value,
+    package: pkg, duration: dur,
+    expiry: addDays(dur), distId,
+    status: 'active',
+    createdAt: new Date().toLocaleDateString('ar-SA')
+  };
+  state.subscribers.push(sub);
+  closeModal('add-subscriber');
+  clearSubForm();
+  updateStats(); renderSubscribers(); renderRecent();
+  showToast(`تم إضافة ${name} بنجاح!`);
+
+  // auto-show link
+  const lnk = generateLinks(sub);
+  document.getElementById('link-sub-name').textContent = `المشترك: ${sub.name}`;
+  document.getElementById('link-m3u').textContent = lnk.m3u;
+  document.getElementById('link-xc').textContent = lnk.xc;
+  document.getElementById('link-host').textContent = lnk.host;
+  document.getElementById('link-uname').textContent = lnk.username;
+  document.getElementById('link-pwd').textContent = lnk.password;
+  setTimeout(() => openModal('link'), 400);
+}
+
+function clearSubForm() {
+  ['sub-name','sub-user','sub-pass','sub-phone'].forEach(id => document.getElementById(id).value = '');
+}
+
+function deleteSubscriber(id) {
+  if (!confirm('هل تريد حذف هذا المشترك؟')) return;
+  state.subscribers = state.subscribers.filter(s => s.id !== id);
+  updateStats(); renderSubscribers(); renderRecent();
+  showToast('تم حذف المشترك','var(--red)');
+}
+
+// ─── ADD DISTRIBUTOR ─────────────────────────────────────
+function addDistributor() {
+  const name = document.getElementById('dist-name').value.trim();
+  if (!name) { showToast('يرجى إدخال اسم الموزع','var(--red)'); return; }
+
+  const dist = {
+    id: 'D' + (distCounter++).toString().padStart(3,'0'),
+    name,
+    phone: document.getElementById('dist-phone').value,
+    email: document.getElementById('dist-email').value,
+    commission: document.getElementById('dist-commission').value || 0,
+    credits: document.getElementById('dist-credits').value || 0,
+    status: 'active',
+    code: 'REF-' + genId()
+  };
+  state.distributors.push(dist);
+  closeModal('add-distributor');
+  ['dist-name','dist-phone','dist-email','dist-commission','dist-credits']
+    .forEach(id => document.getElementById(id).value = '');
+  updateStats(); renderDistributors();
+  showToast(`تم إضافة الموزع ${name}!`);
+}
+
+function deleteDistributor(id) {
+  if (!confirm('هل تريد حذف هذا الموزع؟')) return;
+  state.distributors = state.distributors.filter(d => d.id !== id);
+  updateStats(); renderDistributors();
+  showToast('تم حذف الموزع','var(--red)');
+}
+
+// ─── RENDER SUBSCRIBERS ──────────────────────────────────
+function renderSubscribers() {
+  const tb = document.getElementById('subs-table');
+  if (!state.subscribers.length) {
+    tb.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:30px">لا توجد مشتركين</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.subscribers.map((s,i) => {
+    const distName = state.distributors.find(d => d.id === s.distId)?.name || '—';
+    const lnk = generateLinks(s);
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><b>${s.name}</b><br><span style="font-size:11px;color:var(--muted)">${s.phone||''}</span></td>
+      <td style="font-size:12px;color:var(--accent)">${s.username}</td>
+      <td><div class="copy-link" onclick="showLinks('${s.id}')">🔗 عرض الرابط</div></td>
+      <td><span style="font-size:12px">${s.package}</span></td>
+      <td><span class="badge badge-dist">${distName}</span></td>
+      <td><span class="badge badge-active">نشط</span></td>
+      <td style="font-size:12px">${s.expiry}</td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-green btn-sm" onclick="showLinks('${s.id}')">🔗</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSubscriber('${s.id}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRecent() {
+  const tb = document.getElementById('recent-table');
+  const recent = [...state.subscribers].reverse().slice(0, 5);
+  document.getElementById('recent-count').textContent = recent.length ? `(${recent.length})` : '';
+  if (!recent.length) {
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px">لا توجد بيانات بعد</td></tr>';
+    return;
+  }
+  tb.innerHTML = recent.map((s,i) => `<tr>
+    <td style="color:var(--muted)">${i+1}</td>
+    <td><b>${s.name}</b></td>
+    <td><div class="copy-link" onclick="showLinks('${s.id}')">🔗 عرض الرابط</div></td>
+    <td style="font-size:12px">${s.package}</td>
+    <td><span class="badge badge-active">نشط</span></td>
+    <td style="font-size:12px">${s.expiry}</td>
+  </tr>`).join('');
+}
+
+// ─── RENDER DISTRIBUTORS ─────────────────────────────────
+function renderDistributors() {
+  const tb = document.getElementById('dists-table');
+  if (!state.distributors.length) {
+    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">لا توجد موزعين</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.distributors.map((d,i) => {
+    const cnt = state.subscribers.filter(s => s.distId === d.id).length;
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><b>${d.name}</b><br><span style="font-size:11px;color:var(--muted)">${d.email||''}</span></td>
+      <td><span style="font-family:monospace;font-size:12px;color:var(--gold)">${d.code}</span></td>
+      <td><b style="color:var(--accent)">${cnt}</b></td>
+      <td><b style="color:var(--green)">${d.credits}</b></td>
+      <td><span class="badge badge-active">نشط</span></td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-danger btn-sm" onclick="deleteDistributor('${d.id}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── STATS ───────────────────────────────────────────────
+function updateStats() {
+  const active = state.subscribers.filter(s => s.status === 'active').length;
+  document.getElementById('stat-subs').textContent     = state.subscribers.length;
+  document.getElementById('stat-active').textContent   = active;
+  document.getElementById('stat-dists').textContent    = state.distributors.length;
+  document.getElementById('stat-channels').textContent = state.channels.length;
+  document.getElementById('sub-badge').textContent     = state.subscribers.length;
+  document.getElementById('dist-badge').textContent    = state.distributors.length;
+}
+
+// ─── CHANNELS ────────────────────────────────────────────
+function loadM3UUrl() {
+  const url = document.getElementById('m3u-url').value.trim();
+  if (!url) { showToast('الرجاء إدخال رابط','var(--red)'); return; }
+  showToast('جاري تحليل القائمة...','var(--accent)');
+  // Simulate loading (in real app: fetch the URL)
+  const fake = generateFakeChannels(url);
+  state.channels = fake;
+  renderChannels();
+  updateStats();
+  showToast(`تم تحميل ${fake.length} قناة بنجاح!`);
+}
+
+function loadM3UFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const parsed = parseM3U(e.target.result);
+    state.channels = parsed;
+    renderChannels(); updateStats();
+    showToast(`تم تحميل ${parsed.length} قناة من الملف!`);
+  };
+  reader.readAsText(file);
+}
+
+function parseM3U(text) {
+  const lines = text.split('\n');
+  const channels = [];
+  let current = null;
+  for (let line of lines) {
+    line = line.trim();
+    if (line.startsWith('#EXTINF')) {
+      const nameMatch = line.match(/,(.+)$/);
+      const catMatch  = line.match(/group-title="([^"]+)"/);
+      current = {
+        name: nameMatch ? nameMatch[1].trim() : 'قناة ' + (channels.length+1),
+        category: catMatch ? catMatch[1] : 'عام'
+      };
+    } else if (line && !line.startsWith('#') && current) {
+      current.url = line;
+      channels.push(current);
+      current = null;
+    }
+  }
+  return channels;
+}
+
+function generateFakeChannels(url) {
+  const cats = ['رياضة','أخبار','أفلام','وثائقية','أطفال','ترفيه','ديني','موسيقى'];
+  return Array.from({length:42},(_,i)=>({
+    name:`قناة ${i+1}`, category:cats[i%cats.length], url:`${url}/stream/${i+1}`
+  }));
+}
+
+function renderChannels() {
+  const el = document.getElementById('channel-list');
+  const cnt = document.getElementById('ch-count');
+  cnt.textContent = state.channels.length ? `(${state.channels.length} قناة)` : '';
+  if (!state.channels.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px;font-size:13px">لم يتم تحميل قنوات بعد</div>';
+    return;
+  }
+  el.innerHTML = state.channels.slice(0,50).map((ch,i) => `
+    <div class="channel-item">
+      <div class="channel-num">${i+1}</div>
+      <div style="flex:1">
+        <div class="channel-name">${ch.name}</div>
+        <div class="channel-cat">📁 ${ch.category}</div>
+      </div>
+      <span class="badge badge-active channel-status">● بث مباشر</span>
+    </div>
+  `).join('') + (state.channels.length > 50 ? `<div style="text-align:center;color:var(--muted);padding:16px;font-size:12px">... و${state.channels.length-50} قناة أخرى</div>` : '');
+}
+
+function clearChannels() {
+  if (!confirm('هل تريد مسح جميع القنوات؟')) return;
+  state.channels = [];
+  renderChannels(); updateStats();
+  showToast('تم مسح القنوات','var(--red)');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file) loadM3UFile({files:[file]});
+}
+
+// ─── SETTINGS ────────────────────────────────────────────
+function saveSettings() {
+  state.settings.serverName = document.getElementById('server-name').value;
+  state.settings.baseUrl    = document.getElementById('base-url').value;
+  state.settings.httpPort   = document.getElementById('http-port').value;
+  showToast('تم حفظ الإعدادات بنجاح!');
+}
+
+// Close modal on backdrop click
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => {
+    if (e.target === o) o.classList.remove('open');
+  });
+});
+
+// ─── INIT ────────────────────────────────────────────────
+updateStats();
 </script>
 </body>
 </html>
